@@ -12,7 +12,7 @@ jobs:
       - name: Install host dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qt6-base-dev ninja-build libasound2-dev librtmidi-dev portaudio19-dev xvfb xauth libxcb-cursor0
+          sudo apt-get install -y --no-install-recommends qt6-base-dev libxkbcommon-dev ninja-build libasound2-dev librtmidi-dev portaudio19-dev xvfb xauth libxcb-cursor0
       - name: Build RtAudio
         run: |
           git init -q "$RUNNER_TEMP/rtaudio"
@@ -31,6 +31,7 @@ jobs:
           cp tests/reference_host.cpp "$RUNNER_TEMP/host/host/main.cc"
           # Ubuntu Qt 6.4 supports the printf form of qFatal.
           sed -i -E 's/qFatal\(\) << ("Requires (Main|Audio) Thread!");/qFatal(\1);/' "$RUNNER_TEMP/host/host/plugin-host.cc"
+          sed -i 's|#include <QtLogging>|#include <QtCore/qlogging.h>|' "$RUNNER_TEMP/host/host/engine.cc"
           export PKG_CONFIG_PATH="$RUNNER_TEMP/rt/lib/pkgconfig:$RUNNER_TEMP/rt/lib/x86_64-linux-gnu/pkgconfig"
           cmake -S "$RUNNER_TEMP/host" -B "$RUNNER_TEMP/host-build" -GNinja -DCMAKE_CXX_STANDARD=20 -DCMAKE_BUILD_TYPE=Release
           cmake --build "$RUNNER_TEMP/host-build" --parallel 2
