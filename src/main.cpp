@@ -1,4 +1,7 @@
 #include "render.hpp"
+#include "live.hpp"
+#include <csignal>
+#include <thread>
 #include <charconv>
 #include <iostream>
 #include <stdexcept>
@@ -10,6 +13,9 @@ void usage() {
               << "timbre render IN.wav OUT.wav [options]\n"
               << "timbre profile OUT.dial [options]\n"
               << "timbre presets\n"
+              << "timbre devices\n"
+              << "timbre monitor IN_ID OUT_ID --arm yes [--seconds 10] [--record FILE] [options]\n"
+              << "timbre loopback IN_ID OUT_ID --arm yes [--rate 48000] [--block 256]\n"
               << "options: --preset NAME | --profile FILE, --pitch 4, --formant -2, --tempo 1.2,\n"
               << "         --rate 48000, --block 256, --bypass 1, --granular 1\n";
     for (const auto& p : parameters)
@@ -22,11 +28,82 @@ int integer(std::string_view value) {
     if (err != std::errc{} || end != value.end()) throw std::invalid_argument("invalid integer");
     return x;
 }
+volatile std::sig_atomic_t interrupted = 0;
+void interrupt(int) { interrupted = 1; }
+
+int live(int argc, char** argv) {
+    const std::string_view command = argv[1];
+    if (command == "devices") {
+        if (argc != 2) throw std::invalid_argument("devices takes no arguments");
+        Devices devices;
+        for (auto& d : devices.list())
+            std::cout << d.id << "  " << d.name << "  in=" << d.inputs << " out=" << d.outputs
+                      << " rate=" << d.rate << (d.defaultInput ? " default-in" : "")
+                      << (d.defaultOutput ? " default-out" : "") << '\n';
+        return 0;
+    }
+    if (argc < 6) throw std::invalid_argument("explicit endpoints and --arm yes required");
+    Route route{.input=integer(argv[2]), .output=integer(argv[3])};
+    bool probe = command == "loopback";
+    Profile profile;
+    std::string record;
+    int seconds = 10;
+    for (int i = 4; i < argc; i += 2) {
+        if (i + 1 >= argc) throw std::invalid_argument("missing option value");
+        std::string_view key = argv[i], value = argv[i + 1];
+        if (key == "--arm") route.consent = value == "yes";
+        else if (key == "--block") route.block = integer(value);
+        else if (key == "--rate") route.rate = integer(value);
+        else if (key == "--inputs") route.inputs = integer(value);
+        else if (key == "--outputs") route.outputs = integer(value);
+        else if (probe) throw std::invalid_argument("invalid loopback option");
+        else if (key == "--seconds") seconds = integer(value);
+        else if (key == "--record") record = value;
+        else if (key == "--profile") profile = load(value);
+        else if (key == "--preset") profile = preset(value);
+        else if (key.starts_with("--")) profile.set(key.substr(2), value);
+        else throw std::invalid_argument("invalid option");
+    }
+    if (!route.consent) throw std::invalid_argument("explicit --arm yes required");
+    if (seconds < 1 || seconds > 60) throw std::invalid_argument("duration must be 1 to 60 seconds");
+    if (!record.empty() && std::filesystem::exists(record)) throw std::invalid_argument("recording already exists");
+    profile.validate(true);
+    Devices devices;
+    std::signal(SIGINT, interrupt);
+    std::signal(SIGTERM, interrupt);
+    std::cerr << (probe ? "LOOPBACK PROBE" : record.empty() ? "LIVE" : "LIVE RECORDING")
+              << " input " << route.input << " -> output " << route.output << '\n';
+    Stream stream(route, profile, record.empty() ? 0 : seconds, probe);
+    auto& monitor = stream.monitor;
+    const auto limit = uint64_t(route.rate) * seconds;
+    while (!interrupted && !monitor.done() && monitor.count() < limit) {
+        stream.check();
+        auto stats = monitor.poll();
+        std::cerr << "frames " << stats.frames << "  pitch " << stats.meter.pitch
+                  << " Hz  confidence " << stats.meter.confidence << "  host " << stats.hostMs
+                  << " ms  misses " << stats.misses << "  dropouts " << stats.dropouts << '\n';
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    stream.stop();
+    if (monitor.failed() || !monitor.done()) throw std::runtime_error("stream stopped without completion");
+    if (!record.empty()) write(record, monitor.recording());
+    const auto stats = monitor.poll();
+    std::cout << "{\"mode\":\"device\",\"input\":" << route.input << ",\"output\":" << route.output
+              << ",\"rate\":" << route.rate << ",\"block\":" << route.block
+              << ",\"frames\":" << stats.frames << ",\"callbacks\":" << stats.callbacks
+              << ",\"misses\":" << stats.misses << ",\"dropouts\":" << stats.dropouts
+              << ",\"max_callback_us\":" << stats.maxUs << ",\"host_ms\":" << stats.hostMs
+              << ",\"delay_frames\":" << (probe ? 0 : monitor.latency());
+    if (probe) std::cout << ",\"roundtrip_ms\":" << monitor.roundTripMs();
+    std::cout << "}\n";
+    return 0;
+}
 }
 
 int main(int argc, char** argv) try {
     using namespace dial;
     const std::string_view command = argc > 1 ? argv[1] : "help";
+    if (command == "devices" || command == "monitor" || command == "loopback") return live(argc, argv);
     if (command == "help" || command == "--help") {
         usage();
         return 0;
