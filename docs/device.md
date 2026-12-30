@@ -1,0 +1,47 @@
+# CoreAudio device study
+
+The [device receipt](../research/results/device.json) records local hardware and virtual tests on a MacBook Air with macOS 26.7.2, PortAudio 19.7.0 and a 48 kHz sample rate. It identifies the local CLI build and the separate recovery harness by source revision and SHA-256. Input audio stayed in memory. The public receipt contains frame counts, callback times, host delays, switch requests and outcomes.
+
+## Physical input and output
+
+The built-in microphone and speakers ran in duplex with the speakers muted. A 60-second request at 256 frames processed 2,884,864 frames in 11,269 callbacks including the final stop ramp. The callback reported zero dropouts and zero deadline misses. Maximum work time was 529.25 µs against a 5,333 µs buffer interval.
+
+Lift ran first. Whisper, Bypass and Choir were queued at frames 48,896, 98,560 and 147,968. The observed host timestamp difference was 21.5 ms. The DSP adds 1,024 frames, or 21.33 ms. The muted acoustic probe failed the correlation threshold, so physical round-trip delay remains unknown.
+
+## Virtual loopback
+
+The same Microsoft Teams Audio device supplied both ports. The short chirp went through the local driver with no meeting or network destination. The operator command measures the delay between the outgoing chirp and its return with the voice transform bypassed. Each block size ran three times.
+
+| Block frames | Returned samples | Median round trip | Host timestamps |
+|---:|---:|---:|---:|
+| 128 | 640 | 13.33 ms | 24.00 ms |
+| 256 | 768 | 16.00 ms | 26.67 ms |
+| 512 | 1,024 | 21.33 ms | 32.00 ms |
+
+All three repeats agreed within each group. The host timestamp difference and the observed loopback lag measure different paths. The three buffers produced 3,939 callbacks in total with zero reported misses or dropouts.
+
+## Device loss
+
+The [recovery harness](../tests/hotplug.mm) creates a process-private aggregate over the virtual driver. It waits for 12,000 frames, destroys only that endpoint, checks that the stream reports a device change and refreshes the device list. A replacement must run after an explicit rearm. All three trials passed. This covers CoreAudio endpoint loss. A physical cable disconnect remains open.
+
+## Repeat
+
+First check the IDs with `build/timbre devices`. Substitute the actual local IDs before arming. Use an isolated route with no other clients. The probe emits a short chirp. A muted speaker cannot supply an acoustic return.
+
+```sh
+python3 research/device.py research/results/device.json
+build/timbre devices
+build/timbre monitor 1 2 --arm yes --rate 48000 --block 256 --switch-demo yes --seconds 60
+build/timbre loopback 3 3 --arm yes --rate 48000 --block 256 --outputs 1
+build/hotplug --arm yes
+```
+
+The verifier checks the sampled clock, callback totals, switches, probe lags and fault outcomes. The original per-sample microphone waveform is unavailable for independent correlation.
+
+## External plugin test
+
+The [validator report](../research/results/clap.json) records 33 passes, 11 skips and zero failures from [CLAP Validator 0.4.1](https://github.com/free-audio/clap-validator/releases/tag/0.4.1). The first run exposed unsupported high sample rates and bypass display conversions. The revised plugin accepts fractional rates and maps stepped bypass text to a valid state. The skips cover optional extensions or cases outside the plugin's interface. A DAW session remains a separate test.
+
+```sh
+clap-validator validate --jobs 2 --json --hide-output build/TimbreDial.clap
+```

@@ -18,6 +18,7 @@ jobs:
       - if: runner.os == 'macOS'
         run: brew install portaudio
       - run: make test
+      - run: python3 research/device.py research/results/device.json
       - run: make demo
       - run: build/timbre render build/vowel.wav build/shift.wav --preset Copper --rate 44100
       - run: git diff --exit-code

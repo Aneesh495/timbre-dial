@@ -60,7 +60,7 @@ def package(stage, build, assets):
         shutil.copytree(build / name, path)
         run("codesign", "--force", "--sign", "-", path)
         run("codesign", "--verify", "--strict", path)
-    for name in ["timbre", "session", "host"]:
+    for name in ["timbre", "session", "host", "hotplug"]:
         shutil.copy2(build / name, bundle / name)
     for name in ["README.md", "LICENSE"]:
         shutil.copy2(ROOT / name, bundle / name)
@@ -97,7 +97,9 @@ The offline campaign measured {a['count']} synthetic phrases and {b['count']} li
 
 The 180-second tempo test returned {report['controls']['long_frames']:,} frames. Dry identity passed. The five simulated sessions processed {sum(row['frames'] for row in s):,} frames over {sum(row['callbacks'] for row in s):,} callbacks with {sum(row['deadline_misses'] for row in s)} internal deadline misses. These are in-memory callback tests.
 
-Open work includes sustained hardware capture, physical hotplug, loopback latency, listener ratings, third-party DAW checks and the flagship source and history floors. See [acceptance](https://github.com/{REPO}/blob/{revision}/docs/acceptance.md) and [replay](https://github.com/{REPO}/blob/{revision}/docs/evidence.md).
+Local CoreAudio evidence covers 11,269 physical callbacks, nine virtual loopback probes and three private endpoint removal trials. The 256-frame virtual round trip measured 16 ms. The external CLAP validator passed 33 tests and skipped 11. See [device results](https://github.com/{REPO}/blob/{revision}/docs/device.md) for the local build hashes and measurement limits.
+
+Open work includes physical cable unplug, acoustic round-trip latency, listener ratings, third-party DAW checks and the flagship source and history floors. See [acceptance](https://github.com/{REPO}/blob/{revision}/docs/acceptance.md) and [replay](https://github.com/{REPO}/blob/{revision}/docs/evidence.md).
 
 Extract the evidence archive, check out the exact revision and run the verifier with the distributed renderer. The evidence contains CC BY 4.0 speech from LibriSpeech ASR, © 2014 Vassil Panayotov. See the included license.
 """
