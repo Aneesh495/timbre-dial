@@ -1,7 +1,7 @@
 #include "profile.hpp"
 #include "wave.hpp"
 #include <algorithm>
-#include <charconv>
+#include <locale>
 #include <cmath>
 #include <fstream>
 #include <iomanip>
@@ -12,8 +12,9 @@ namespace dial {
 namespace {
 double number(std::string_view value) {
     double x;
-    auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), x);
-    if (error != std::errc{} || end != value.data() + value.size() || !std::isfinite(x))
+    std::istringstream input{std::string(value)};
+    input.imbue(std::locale::classic());
+    if (!(input >> std::noskipws >> x) || !input.eof() || !std::isfinite(x))
         throw std::invalid_argument("invalid finite number");
     return x;
 }

@@ -1,0 +1,23 @@
+name: build and test
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, macos-15]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y portaudio19-dev
+      - if: runner.os == 'macOS'
+        run: brew install portaudio
+      - run: make test
+      - run: make demo
+      - run: build/timbre render build/vowel.wav build/shift.wav --preset Copper --rate 44100
+      - run: git diff --exit-code
