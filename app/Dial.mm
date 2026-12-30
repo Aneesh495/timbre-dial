@@ -425,10 +425,6 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
     record = [self toggle:@"Record output (up to 60 s)" frame:box(345, 667, 275, 24) action:nil];
     start = [self button:@"Start" frame:box(788, 660, 186, 36) action:@selector(toggleStream:) key:@"\r"];
     [self refresh:nil];
-    [window center];
-    [window makeKeyAndOrderFront:nil];
-    [NSApp activateIgnoringOtherApps:YES];
-    timer = [NSTimer scheduledTimerWithTimeInterval:.04 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
     NSArray<NSString*>* args = NSProcessInfo.processInfo.arguments;
     if (args.count == 3 && [args[1] isEqual:@"--exercise"]) {
         if (start.enabled || arm.state || stream) exit(2);
@@ -440,6 +436,10 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
         write(args[2].fileSystemRepresentation, audio);
         exit(0);
     }
+    [window center];
+    [window makeKeyAndOrderFront:nil];
+    [NSApp activateIgnoringOtherApps:YES];
+    timer = [NSTimer scheduledTimerWithTimeInterval:.04 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
     if (args.count == 3 && [args[1] isEqual:@"--snapshot"]) {
         [window display];
         NSBitmapImageRep* bitmap = [content bitmapImageRepForCachingDisplayInRect:content.bounds];

@@ -1,0 +1,74 @@
+name: Preview assets
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing preview tag with a draft release
+        required: true
+        type: string
+permissions:
+  contents: write
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.tag }}
+          persist-credentials: false
+      - name: Confirm draft and commit
+        run: |
+          [[ "$TAG" =~ ^v0\.1\.0-rc\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --json isDraft -q .isDraft)" = true
+          test "$(git rev-parse HEAD)" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)"
+      - run: sudo apt-get update && sudo apt-get install -y portaudio19-dev
+      - run: make test
+      - name: Package and test outside checkout
+        run: |
+          mkdir -p "$RUNNER_TEMP/package"
+          cp build/{timbre,TimbreDial.clap,host,session} "$RUNNER_TEMP/package"
+          cp -r LICENSE README.md presets "$RUNNER_TEMP/package"
+          cp build/_deps/clap-src/LICENSE "$RUNNER_TEMP/package/CLAP-LICENSE.txt"
+          tar -C "$RUNNER_TEMP/package" -czf Timbre-linux-x86_64.tar.gz .
+          mkdir "$RUNNER_TEMP/install"
+          tar -C "$RUNNER_TEMP/install" -xzf Timbre-linux-x86_64.tar.gz
+          python3 tests/cli.py "$RUNNER_TEMP/install/timbre"
+          "$RUNNER_TEMP/install/host" "$RUNNER_TEMP/install/TimbreDial.clap"
+          gh release upload "$TAG" Timbre-linux-x86_64.tar.gz
+  macos:
+    runs-on: macos-15
+    timeout-minutes: 35
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ inputs.tag }}
+          fetch-depth: 0
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.14"
+      - name: Validate target
+        run: |
+          [[ "$TAG" =~ ^v0\.1\.0-rc\.[0-9]+$ ]]
+          test "$(gh release view "$TAG" --json isDraft -q .isDraft)" = true
+          test "$(git rev-parse HEAD)" = "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" --jq .object.sha)"
+      - run: brew install portaudio flac
+      - run: python -m pip install -r research/requirements.txt
+      - name: Fetch licensed test split
+        run: |
+          curl -fL --max-time 300 --retry 2 --max-filesize 347000000 \
+            https://openslr.trmal.net/resources/12/test-clean.tar.gz -o "$RUNNER_TEMP/test-clean.tar.gz"
+          echo "39fde525e59672dc6d1551919b1478f724438a95aa55f874b576be21967e6c23  $RUNNER_TEMP/test-clean.tar.gz" | shasum -a 256 -c
+      - name: Build, measure and replay
+        run: python tools/release.py "$TAG" "$RUNNER_TEMP/test-clean.tar.gz" "$RUNNER_TEMP/stage"
+      - name: Upload checked artifacts
+        run: |
+          cd "$RUNNER_TEMP/stage/assets"
+          shasum -a 256 -c SHA256SUMS
+          gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" Timbre-macos-arm64.zip RELEASE.md summary.json spectrogram.png evidence.tar.gz
+          cat summary.json
