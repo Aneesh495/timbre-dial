@@ -470,6 +470,63 @@
       "noise_floor": 0.001416926344277741,
       "input_rms": 0.0023634246198464604,
       "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "block": 512,
+      "peak": 0.16,
+      "max_lag": 14400,
+      "output_level": 19,
+      "frames": 144384,
+      "callbacks": 282,
+      "host_ms": 37.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        7649,
+        7648,
+        7649,
+        7649
+      ],
+      "peak_gain": [
+        0.011781206210491026,
+        0.013533094880680862,
+        0.013341518168621428,
+        0.012808389339712256
+      ],
+      "silence_peak": 0.002017087094323431,
+      "noise_floor": 0.00035206303027231423,
+      "input_rms": 0.005322260185401544,
+      "accepted": true,
+      "roundtrip_ms": 159.35416666666666
+    },
+    {
+      "method": "repeated chirp",
+      "block": 512,
+      "peak": 0.16,
+      "accepted": false,
+      "error": "probe timed out after 10 seconds"
+    },
+    {
+      "method": "repeated chirp",
+      "block": 512,
+      "peak": 0.16,
+      "accepted": false,
+      "error": "probe timed out after 10 seconds"
+    },
+    {
+      "method": "repeated chirp",
+      "block": 512,
+      "peak": 0.16,
+      "accepted": false,
+      "error": "probe timed out after 10 seconds"
+    },
+    {
+      "method": "repeated chirp",
+      "block": 512,
+      "peak": 0.16,
+      "error": "probe timed out at starting",
+      "accepted": false
     }
   ],
   "output_level_before_first_batch": 6,
@@ -480,5 +537,6 @@
   "output": 2,
   "output_level_before_quiet_batch": 13,
   "output_level_after_final_batch": 19,
-  "repeat_binary_sha256": "fbd5b1c6da7c6e30b1b17868500b6828a2199ee1e3d429bfe551048359cd4fb0"
+  "repeat_binary_sha256": "fbd5b1c6da7c6e30b1b17868500b6828a2199ee1e3d429bfe551048359cd4fb0",
+  "diagnostic_binary_sha256": "8494940d6de9ecb443f86f6fbfd0c568b08b5da121ef3fceafdc473d16d0f859"
 }

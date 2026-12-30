@@ -88,12 +88,20 @@ int main(int argc, char** argv) try {
     const auto in = params(input, true), out = params(output, false);
     auto c = std::make_unique<Capture>(peak);
     PaStream* handle = nullptr;
+    std::cerr << "opening\n";
     require(Pa_OpenStream(&handle, &in, &out, rate, block, paClipOff, callback, c.get()));
+    std::cerr << "starting\n";
     auto code = Pa_StartStream(handle);
     if (code != paNoError) { Pa_CloseStream(handle); require(code); }
+    std::cerr << "running\n";
     for (int i = 0; i < 500 && !c->done; ++i) std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    if (!c->done) Pa_AbortStream(handle);
+    if (!c->done) {
+        std::cerr << "aborting\n";
+        Pa_AbortStream(handle);
+    }
+    std::cerr << "closing\n";
     require(Pa_CloseStream(handle));
+    std::cerr << "closed\n";
     if (c->frames < total || c->dropouts || c->late) throw std::runtime_error("incomplete probe");
     std::cerr << c->frames << ' ' << c->calls << ' ' << c->host << ' ' << c->late << ' ' << c->dropouts << '\n';
     if (std::fwrite(c->chirp.data(), sizeof(float), width, stdout) != width ||

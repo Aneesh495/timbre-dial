@@ -38,6 +38,10 @@ def verify(receipt):
             if row["status"] != 3 or row["error"] != "io: no reliable loopback correlation":
                 raise ValueError("unexpected CLI outcome")
             continue
+        if row.get("error") in ("probe timed out after 10 seconds", "probe timed out at starting"):
+            if row.get("accepted") is not False or "roundtrip_ms" in row:
+                raise ValueError("timeout reported as a measurement")
+            continue
         if row["method"] != "repeated chirp" or row["frames"] != row["callbacks"] * row["block"] or \
                 not (PULSES + 2) * PERIOD <= row["frames"] < (PULSES + 2) * PERIOD + row["block"] or \
                 row["misses"] or row["dropouts"]:
@@ -63,10 +67,15 @@ def measure(binary, block, peak=.025):
     if "output muted:false" not in settings or level == 0 or (level > 25 and peak > .025):
         raise ValueError("output muted or speaker level too high for requested chirp")
     max_lag = 14400 if block == 512 else 7200
-    result = subprocess.run([binary, "--arm", "yes", "1", "2", str(block), str(peak)], capture_output=True, timeout=10)
+    try:
+        result = subprocess.run([binary, "--arm", "yes", "1", "2", str(block), str(peak)],
+                                capture_output=True, timeout=10)
+    except subprocess.TimeoutExpired as error:
+        stage = (error.stderr or b"").decode().splitlines()
+        raise RuntimeError("probe timed out at " + (stage[-1] if stage else "startup")) from None
     if result.returncode:
         raise RuntimeError(result.stderr.decode())
-    frames, calls, host, late, dropouts = map(float, result.stderr.split())
+    frames, calls, host, late, dropouts = map(float, result.stderr.splitlines()[-1].split())
     data = np.frombuffer(result.stdout, dtype=np.float32).astype(np.float64)
     if len(data) != WIDTH + (PULSES+2)*PERIOD or not np.isfinite(data).all():
         raise ValueError("invalid sample count")
