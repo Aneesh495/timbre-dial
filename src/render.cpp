@@ -75,7 +75,7 @@ Wave render(const Wave& source, const Profile& profile, RenderOptions options) {
                 checkCancelled(options);
                 const auto end = std::min(block + options.block, frames + window);
                 for (size_t i = block; i < end; ++i) {
-                    const Controls c = profile.at(double(i) / source.rate);
+                    const Controls c = profile.at(double(i > size_t(window) ? i - window : 0) / source.rate);
                     float y = engine.process(sample(source, ch, i), c);
                     if (i >= size_t(window)) result.samples[(i - window) * source.channels + ch] = y;
                 }

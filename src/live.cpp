@@ -92,7 +92,7 @@ int Monitor::callback(const float* input, float* output, unsigned long n,
     stats.peak = 0;
     for (unsigned long i = 0; i < n; ++i) {
         if (!manual && (count + i) % engines[0].step() == 0)
-            current = profile.at(double(count + i) / route.rate);
+            current = profile.at(double(count + i > size_t(latency()) ? count + i - latency() : 0) / route.rate);
         float values[2]{};
         const bool stop = stopping.load(std::memory_order_relaxed) ||
             (!capture.empty() && probe.empty() && (count + i + ramp) * route.outputs >= capture.size());

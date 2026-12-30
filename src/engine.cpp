@@ -86,7 +86,7 @@ void Engine::transform(const Controls& controls, double advance) {
             magnitude.begin() + start + last / 64) / size;
     }
     // Smooth the power envelope across harmonics before moving the carrier.
-    const int radius = std::max(2, int(180.f * size / rate));
+    const int radius = std::max(2, int(135.f * size / rate));
     double power = 0, energy = 0, flux = 0;
     for (int i = 0; i <= last + radius; ++i) {
         if (i <= last) {
@@ -102,6 +102,15 @@ void Engine::transform(const Controls& controls, double advance) {
         }
         if (i >= radius) envelope[i - radius] = std::sqrt(std::max(0., power) + 1e-9);
     }
+    // Two box passes give a triangular kernel. A hard edge can put an
+    // entire harmonic in one estimate and omit it in the adjacent bin.
+    power = 0;
+    for (int i = 0; i <= last + radius; ++i) {
+        if (i <= last) power += envelope[i];
+        if (i > 2 * radius) power -= envelope[i - 2 * radius - 1];
+        if (i >= radius) difference[i - radius] = std::max(1e-5f, float(power / (2 * radius + 1)));
+    }
+    std::copy_n(difference.begin(), last + 1, envelope.begin());
     const float attack = std::clamp(float(flux / (energy + 1e-9) - .42) * 2, 0.f, 1.f);
     const float body = std::clamp(float(energy / (previousEnergy + 1e-8) - 1.6) * .5f, 0.f, 1.f);
     previousEnergy = energy;
@@ -168,8 +177,10 @@ void Engine::addVoice(std::vector<float>& phases, float ratio, float amount, dou
         const float target = peak * ratio + i - peak;
         const int bin = int(std::round(target));
         if (bin <= 0 || bin >= last) continue;
-        const int at = std::clamp(int(std::round(peak * ratio / shape)), 0, last);
-        const float correction = std::clamp(std::pow(envelope[at] / envelope[peak], 1.35f), .08f, 5.f);
+        const float at = std::clamp(peak * ratio / shape, 0.f, float(last - 1));
+        const int lo = int(at);
+        const float desired = std::lerp(envelope[lo], envelope[lo + 1], at - lo);
+        const float correction = std::clamp(std::pow(desired / envelope[peak], 1.35f), .08f, 8.f);
         const float locked = phases[peak] + std::arg(spectrum[i]) - std::arg(spectrum[peak]);
         shifted[bin] += std::polar(magnitude[i] * correction * amount, locked);
     }
