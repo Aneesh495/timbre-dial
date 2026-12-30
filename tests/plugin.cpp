@@ -40,7 +40,8 @@ int main(int argc, char** argv) {
     event.header.type = CLAP_EVENT_PARAM_VALUE;
     event.header.time = 64;
     event.param_id = 0;
-    event.note_id = event.port_index = event.channel = event.key = -1;
+    event.note_id = event.channel = event.key = -1;
+    event.port_index = 0;
     event.value = 4;
     clap_input_events_t events{};
     events.ctx = &event;
@@ -91,8 +92,15 @@ int main(int argc, char** argv) {
     }};
     check(state->save(plugin, &save), "save");
     event.param_id = 0;
+    event.port_index = -1;
     event.value = 2;
     params->flush(plugin, &events, nullptr);
+    double changed;
+    check(params->get_value(plugin, 0, &changed) && changed == 2, "global parameter");
+    event.port_index = 1;
+    event.value = 8;
+    params->flush(plugin, &events, nullptr);
+    check(params->get_value(plugin, 0, &changed) && changed == 2, "reject unknown port");
     size_t pos = 0;
     auto context = std::pair{&data, &pos};
     clap_istream_t load{&context, [](const clap_istream_t* stream, void* bytes, uint64_t size) -> int64_t {

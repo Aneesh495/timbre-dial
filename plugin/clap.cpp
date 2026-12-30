@@ -48,7 +48,10 @@ void event(Instance& unit, const clap_event_header_t* header) {
     if (!header || header->space_id != CLAP_CORE_EVENT_SPACE_ID ||
         header->type != CLAP_EVENT_PARAM_VALUE || header->size < sizeof(clap_event_param_value_t)) return;
     const auto& param = *reinterpret_cast<const clap_event_param_value_t*>(header);
-    if (param.note_id != -1 || param.port_index != -1 || param.channel != -1 || param.key != -1) return;
+    // The CLAP reference host marks global changes with port zero.
+    // This effect has one audio port and no per-note modulation.
+    if (param.note_id != -1 || param.channel != -1 || param.key != -1 ||
+        (param.port_index != -1 && param.port_index != 0)) return;
     if (valid(param.param_id, param.value))
         unit.values[param.param_id == bypass ? count - 1 : param.param_id] = param.value;
 }
