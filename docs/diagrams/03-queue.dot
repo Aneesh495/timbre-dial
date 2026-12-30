@@ -1,0 +1,12 @@
+digraph "Thread ownership" {
+  graph [rankdir=LR, bgcolor="#14191f", pad=0.22, nodesep=0.4, ranksep=0.36, dpi=125]
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, margin="0.18,0.13", color="#416a70", fillcolor="#25383e", fontcolor="#eff9ff"]
+  edge [color="#60cfb1", arrowsize=0.7, penwidth=1.6]
+  node0 [label="Main thread"]
+  node1 [label="Control queue"]
+  node2 [label="Audio callback", fillcolor="#156357"]
+  node3 [label="Snapshot queue"]
+  node4 [label="Main thread"]
+  node0 -> node1 -> node2 -> node3 -> node4
+  node4 -> node0 [style=dashed, constraint=false]
+}

@@ -1,0 +1,12 @@
+digraph "Profile and file publication" {
+  graph [rankdir=LR, bgcolor="#14191f", pad=0.22, nodesep=0.4, ranksep=0.36, dpi=125]
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, margin="0.18,0.13", color="#416a70", fillcolor="#25383e", fontcolor="#eff9ff"]
+  edge [color="#60cfb1", arrowsize=0.7, penwidth=1.6]
+  node0 [label="Parse candidate"]
+  node1 [label="Validate"]
+  node2 [label="Temporary sibling", fillcolor="#156357"]
+  node3 [label="Close"]
+  node4 [label="Exclusive link"]
+  node0 -> node1 -> node2 -> node3 -> node4
+
+}

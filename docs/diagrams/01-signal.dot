@@ -1,0 +1,12 @@
+digraph "Shared engine" {
+  graph [rankdir=LR, bgcolor="#14191f", pad=0.22, nodesep=0.4, ranksep=0.36, dpi=125]
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, margin="0.18,0.13", color="#416a70", fillcolor="#25383e", fontcolor="#eff9ff"]
+  edge [color="#60cfb1", arrowsize=0.7, penwidth=1.6]
+  node0 [label="AppKit · CLI · CLAP"]
+  node1 [label="Controls"]
+  node2 [label="Channel engine", fillcolor="#156357"]
+  node3 [label="Delayed mix"]
+  node4 [label="Output"]
+  node0 -> node1 -> node2 -> node3 -> node4
+  node0 -> node3 [label=" dry ", fontcolor="#dce6ef", style=dashed]
+}

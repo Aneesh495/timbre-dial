@@ -1,0 +1,12 @@
+digraph "Pitch and voicing" {
+  graph [rankdir=LR, bgcolor="#14191f", pad=0.22, nodesep=0.4, ranksep=0.36, dpi=125]
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, margin="0.18,0.13", color="#416a70", fillcolor="#25383e", fontcolor="#eff9ff"]
+  edge [color="#60cfb1", arrowsize=0.7, penwidth=1.6]
+  node0 [label="Analysis window"]
+  node1 [label="Decimated differences"]
+  node2 [label="Normalized lag", fillcolor="#156357"]
+  node3 [label="Local minimum"]
+  node4 [label="F0 + confidence"]
+  node0 -> node1 -> node2 -> node3 -> node4
+
+}

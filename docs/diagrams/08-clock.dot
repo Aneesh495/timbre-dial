@@ -1,0 +1,12 @@
+digraph "Time and rate" {
+  graph [rankdir=LR, bgcolor="#14191f", pad=0.22, nodesep=0.4, ranksep=0.36, dpi=125]
+  node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12, margin="0.18,0.13", color="#416a70", fillcolor="#25383e", fontcolor="#eff9ff"]
+  edge [color="#60cfb1", arrowsize=0.7, penwidth=1.6]
+  node0 [label="Input frames"]
+  node1 [label="Rate conversion"]
+  node2 [label="Source position", fillcolor="#156357"]
+  node3 [label="Fixed output hop"]
+  node4 [label="Rounded length"]
+  node0 -> node1 -> node2 -> node3 -> node4
+
+}
