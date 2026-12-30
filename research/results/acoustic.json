@@ -1,0 +1,292 @@
+{
+  "sample_rate": 48000,
+  "stored_audio": false,
+  "physical_route": "MacBook Air Microphone and Speakers",
+  "trials": [
+    {
+      "method": "timbre loopback",
+      "block": 256,
+      "peak": 0.07,
+      "status": 3,
+      "error": "io: no reliable loopback correlation"
+    },
+    {
+      "method": "timbre loopback",
+      "block": 256,
+      "peak": 0.07,
+      "status": 3,
+      "error": "io: no reliable loopback correlation"
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.16,
+      "block": 256,
+      "frames": 144128,
+      "callbacks": 563,
+      "host_ms": 21.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6350,
+        6351,
+        6350,
+        6350
+      ],
+      "peak_gain": [
+        0.0035160971638067418,
+        0.003819154823794032,
+        0.0035977606606701694,
+        0.003714575057450565
+      ],
+      "silence_peak": 0.001186630557258837,
+      "noise_floor": 6.650206301249498e-05,
+      "input_rms": 0.001351630230877607,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.16,
+      "block": 256,
+      "frames": 144128,
+      "callbacks": 563,
+      "host_ms": 21.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6084,
+        6084,
+        6084,
+        6095
+      ],
+      "peak_gain": [
+        0.003951572739600381,
+        0.004025258868921381,
+        0.0044806737530558305,
+        0.010810425698728365
+      ],
+      "silence_peak": 0.0004239325578342167,
+      "noise_floor": 8.116886874439885e-05,
+      "input_rms": 0.0025757319133957054,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.16,
+      "block": 128,
+      "frames": 144000,
+      "callbacks": 1125,
+      "host_ms": 13.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        5783,
+        5783,
+        5783,
+        5783
+      ],
+      "peak_gain": [
+        0.004002701855404241,
+        0.003667335682719448,
+        0.004280474269664725,
+        0.0042927543191288225
+      ],
+      "silence_peak": 0.0017520708146912544,
+      "noise_floor": 0.00010573004247730591,
+      "input_rms": 0.002146335249934973,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.16,
+      "block": 256,
+      "frames": 144128,
+      "callbacks": 563,
+      "host_ms": 21.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6098,
+        6098,
+        6098,
+        6098
+      ],
+      "peak_gain": [
+        0.004160291893646735,
+        0.003949126538054809,
+        0.004638644213058953,
+        0.004714394718936957
+      ],
+      "silence_peak": 0.0012700804610775657,
+      "noise_floor": 0.00020925354062011916,
+      "input_rms": 0.0033232062557841955,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.24,
+      "block": 256,
+      "frames": 144128,
+      "callbacks": 563,
+      "host_ms": 21.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6170,
+        6183,
+        6183,
+        6183
+      ],
+      "peak_gain": [
+        0.003909009649953041,
+        0.003959026919202536,
+        0.004078375342009092,
+        0.0039204170580752155
+      ],
+      "silence_peak": 0.0020519097251932464,
+      "noise_floor": 0.00018432836419651755,
+      "input_rms": 0.005082884056700201,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.24,
+      "block": 256,
+      "frames": 144128,
+      "callbacks": 563,
+      "host_ms": 21.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6094,
+        6094,
+        6094,
+        6094
+      ],
+      "peak_gain": [
+        0.009341699772967962,
+        0.00906752658988495,
+        0.009351521154460642,
+        0.009777107744770318
+      ],
+      "silence_peak": 0.0018815450261750375,
+      "noise_floor": 0.0004613003354838523,
+      "input_rms": 0.005686954423004602,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.24,
+      "block": 256,
+      "frames": 144128,
+      "callbacks": 563,
+      "host_ms": 21.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6122,
+        6122,
+        6122,
+        6121
+      ],
+      "peak_gain": [
+        0.012101408318856716,
+        0.012786694343063402,
+        0.01242863090210912,
+        0.01270173376102582
+      ],
+      "silence_peak": 0.0059467660897541815,
+      "noise_floor": 0.00011992844947032135,
+      "input_rms": 0.0029216500187919663,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.24,
+      "block": 256,
+      "frames": 144128,
+      "callbacks": 563,
+      "host_ms": 21.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6331,
+        6331,
+        6332,
+        6332
+      ],
+      "peak_gain": [
+        0.012359682380270211,
+        0.011943112472392653,
+        0.012192200776932135,
+        0.012014993197262019
+      ],
+      "silence_peak": 0.0006862265872940246,
+      "noise_floor": 8.342815720964271e-05,
+      "input_rms": 0.0032532032308799875,
+      "accepted": true,
+      "roundtrip_ms": 131.90625
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.24,
+      "block": 256,
+      "frames": 144128,
+      "callbacks": 563,
+      "host_ms": 21.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6039,
+        6039,
+        6039,
+        6039
+      ],
+      "peak_gain": [
+        0.023353942176906922,
+        0.0228911275787294,
+        0.02378706461873002,
+        0.023184794684577133
+      ],
+      "silence_peak": 0.0032430596717236432,
+      "noise_floor": 0.0002905054977877687,
+      "input_rms": 0.006269737873130388,
+      "accepted": true,
+      "roundtrip_ms": 125.8125
+    },
+    {
+      "method": "repeated chirp",
+      "peak": 0.24,
+      "block": 256,
+      "frames": 144128,
+      "callbacks": 563,
+      "host_ms": 21.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6359,
+        6359,
+        6359,
+        6359
+      ],
+      "peak_gain": [
+        0.023016315084630125,
+        0.022974900136134433,
+        0.02358951009243405,
+        0.023090494385352482
+      ],
+      "silence_peak": 0.0018724744921481326,
+      "noise_floor": 0.0002246058499689579,
+      "input_rms": 0.014899429572270174,
+      "accepted": true,
+      "roundtrip_ms": 132.47916666666669
+    }
+  ],
+  "output_level_before_first_batch": 6,
+  "source": "e6660cbc24db371646fb01a351332c6e9ff7640c",
+  "binary_sha256": "e38f05aa25a609b93e6b783620b1fa0450b219f54ce9c6186e3270655ac8b7b2",
+  "host": "macOS 26.7.2 arm64, CoreAudio / PortAudio 19.7.0",
+  "input": 1,
+  "output": 2,
+  "output_level_before_quiet_batch": 13,
+  "output_level_after_final_batch": 19
+}

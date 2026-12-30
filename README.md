@@ -49,7 +49,7 @@ The dry branch shares the wet delay. At 48 kHz this is 1024 samples, about 21.33
 
 The preview includes 200 synthetic phrases and 200 licensed LibriSpeech recordings, paired WAVs, independent measurements, five simulated callback sessions and a 180-second timing test. The release summary reports the exact run. Use `make acceptance` with the source archive and `make verify` to repeat the campaign. The [evidence guide](docs/evidence.md) explains the difference between known synthetic targets and input-relative speech estimates.
 
-The tests exercise an in-repo CLAP host. The [device study](docs/device.md) covers a 60-second physical stream, nine virtual round trips and three private endpoint removal trials. Physical acoustic loopback, cable unplug, listening scores and DAW integration remain open. Hot signals encounter a sample ceiling. Sparse harmonics can shift a measured formant even when the formant dial is centered.
+The tests exercise an in-repo CLAP host. The [device study](docs/device.md) covers a 60-second physical stream, nine virtual round trips and three private endpoint removal trials. The independent acoustic probe measured a 131.91 ms median on the built-in speaker and microphone at 256 frames. Three of five final trials passed. Cable unplug, listening scores and DAW integration remain open. Hot signals encounter a sample ceiling. Sparse harmonics can shift a measured formant even when the formant dial is centered.
 
 ## References
 

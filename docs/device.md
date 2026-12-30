@@ -6,7 +6,17 @@ The [device receipt](../research/results/device.json) records local hardware and
 
 The built-in microphone and speakers ran in duplex with the speakers muted. A 60-second request at 256 frames processed 2,884,864 frames in 11,269 callbacks including the final stop ramp. The callback reported zero dropouts and zero deadline misses. Maximum work time was 529.25 µs against a 5,333 µs buffer interval.
 
-Lift ran first. Whisper, Bypass and Choir were queued at frames 48,896, 98,560 and 147,968. The observed host timestamp difference was 21.5 ms. The DSP adds 1,024 frames, or 21.33 ms. The muted acoustic probe failed the correlation threshold, so physical round-trip delay remains unknown.
+Lift ran first. Whisper, Bypass and Choir were queued at frames 48,896, 98,560 and 147,968. The observed host timestamp difference was 21.5 ms. The DSP adds 1,024 frames, or 21.33 ms. The muted acoustic probe failed the correlation threshold. A separate test with the speakers unmuted measured the physical path below.
+
+## Acoustic round trip
+
+The [independent probe](../tests/acoustic.cpp) sent four 100 ms chirps through the built-in speakers at 48 kHz, separated by 500 ms. The recorder held the input in memory and passed it through a pipe to [the analyzer](../research/acoustic.py). No microphone waveform was saved. The calculation includes output buffering, the speaker, air, the microphone and input buffering. The probe bypassed the voice DSP.
+
+The analyzer band-limited the microphone signal to 550–3500 Hz and cross-correlated it with the emitted chirp. It searched the first 150 ms of possible delay. All four peak lags had to agree within three samples. Each peak also had to exceed five times the largest silent-control peak and ten times the median correlation magnitude. The silent controls were the intervals before and after the chirps.
+
+Three of five trials in the final batch passed at 256 frames. The accepted round trips were 131.91, 125.81 and 132.48 ms. The **median was 131.91 ms**. The 6.67 ms spread is between stream starts. The 21.5 ms host timestamp difference did not predict the observed acoustic delay.
+
+The [acoustic receipt](../research/results/acoustic.json) retains two failed unmuted CLI probes, five failed early repeated probes and all five final trials. The output level was 6% at the start of the first batch, 13% before the quiet retry and 19% after the final two trials. The exact level per trial was not monitored. These are measurements of one machine and one room. The verifier recomputes the acceptance rule from retained correlation statistics.
 
 ## Virtual loopback
 
@@ -30,6 +40,8 @@ First check the IDs with `build/timbre devices`. Substitute the actual local IDs
 
 ```sh
 python3 research/device.py research/results/device.json
+python3 research/acoustic.py --verify research/results/acoustic.json
+python3 research/acoustic.py --arm yes --block 256
 build/timbre devices
 build/timbre monitor 1 2 --arm yes --rate 48000 --block 256 --switch-demo yes --seconds 60
 build/timbre loopback 3 3 --arm yes --rate 48000 --block 256 --outputs 1
