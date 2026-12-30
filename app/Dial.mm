@@ -2,7 +2,7 @@
 #import <AVFoundation/AVFoundation.h>
 #include "render.hpp"
 #include "live.hpp"
-#include <thread>
+#include <sstream>
 
 namespace {
 using namespace dial;
@@ -42,6 +42,7 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
     NSView* content;
     NSTextField *status, *numbers, *pitch, *confidence, *tempoValue;
     NSPopUpButton *input, *output, *rate, *block, *bank;
+    NSButton *lanes;
     NSButton *start, *arm, *bypass, *record, *stereo, *refresh, *exportButton, *loadButton, *saveButton;
     NSSlider* sliders[parameters.size()];
     NSTextField* values[parameters.size()];
@@ -103,17 +104,18 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
     start.enabled = !rendering && !requesting && (stream || (arm.state && input.numberOfItems && output.numberOfItems));
     start.title = stream ? @"Stop" : @"Start";
     start.bezelColor = stream ? coral() : mint();
+    lanes.enabled = !locked;
     loadButton.enabled = !locked;
     exportButton.enabled = !locked;
     saveButton.enabled = !locked;
-    bank.enabled = !rendering;
-    bypass.enabled = !rendering;
+    bank.enabled = !rendering && !requesting;
+    bypass.enabled = !rendering && !requesting;
     for (size_t i = 0; i < parameters.size(); ++i) {
         const auto& p = parameters[i];
         const bool unsupported = profile.base.granular &&
             (p.name == "formant" || p.name == "breath" || p.name == "robot" ||
              p.name == "harmony" || p.name == "double");
-        sliders[i].enabled = !rendering && !unsupported;
+        sliders[i].enabled = !rendering && !requesting && !unsupported;
         sliders[i].floatValue = profile.base.*p.value;
         values[i].stringValue = [NSString stringWithFormat:@"%.2f", sliders[i].floatValue];
     }
@@ -123,7 +125,7 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
 }
 
 - (void)refresh:(id)sender {
-    if (stream || requesting) return;
+    if (stream || requesting || rendering) return;
     arm.state = NSControlStateValueOff;
     [input removeAllItems];
     [output removeAllItems];
@@ -163,9 +165,60 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
         profile.lanes[i].clear();
     }
     if (stream) dirty = true;
-    if (sender == bank && !stream) [self message:string(presets[bank.indexOfSelectedItem].name) error:false];
+
     if (sender == arm) [self message:arm.state ? @"Armed    •    Input off" : @"Idle    •    Input off" error:false];
     [self sync];
+}
+
+- (void)selectPreset:(NSMenuItem*)item {
+    if (!bank.enabled) return;
+    [bank selectItemAtIndex:item.tag];
+    [self change:bank];
+}
+
+- (void)editLanes:(id)sender {
+    if (stream || rendering || requesting) return;
+    NSAlert* alert = [NSAlert new];
+    alert.messageText = @"Automation lanes";
+    alert.informativeText = @"One point per line. Enter a control, seconds and value.\nExample    pitch 0 0    then    pitch 1 4";
+    auto field = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 410, 190)];
+    field.hasVerticalScroller = YES;
+    auto text = [[NSTextView alloc] initWithFrame:field.bounds];
+    text.font = [NSFont monospacedSystemFontOfSize:14 weight:NSFontWeightRegular];
+    text.richText = NO;
+    field.documentView = text;
+    NSMutableString* initial = [NSMutableString string];
+    for (size_t i = 0; i < parameters.size(); ++i)
+        for (const auto& point : profile.lanes[i])
+            [initial appendFormat:@"%@ %.17g %.9g\n", string(parameters[i].name), point.seconds, point.value];
+    text.string = initial;
+    alert.accessoryView = field;
+    [alert addButtonWithTitle:@"Apply"];
+    [alert addButtonWithTitle:@"Cancel"];
+    while ([alert runModal] == NSAlertFirstButtonReturn) {
+        try {
+            Profile draft;
+            draft.base = profile.base;
+            draft.tempo = profile.tempo;
+            std::istringstream lines(text.string.UTF8String);
+            std::string line;
+            while (std::getline(lines, line)) {
+                if (line.empty()) continue;
+                std::istringstream row(line);
+                std::string name, extra;
+                double time;
+                float value;
+                if (!(row >> name >> time >> value) || row >> extra)
+                    throw std::invalid_argument("Expected control, seconds and value");
+                draft.add(name, time, value);
+            }
+            draft.validate();
+            profile = std::move(draft);
+            [self message:@"Automation updated    •    Input off" error:false];
+            [self sync];
+            return;
+        } catch (const std::exception& e) { alert.informativeText = string(e.what()); }
+    }
 }
 
 - (void)finish:(NSString*)reason {
@@ -303,8 +356,14 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
     status = [self label:@"" frame:box(244, 26, 350, 24) size:14 color:mint()];
     bank = [self menu:box(606, 21, 160, 30) name:@"Preset"];
     for (auto& preset : presets) [bank addItemWithTitle:string(preset.name)];
+    NSMenuItem* presetMenu = [NSMenuItem new];
+    presetMenu.submenu = [[NSMenu alloc] initWithTitle:@"Presets"];
+    [NSApp.mainMenu addItem:presetMenu];
     for (int i = 0; i < int(presets.size()); ++i) {
-        NSMenuItem* item = [bank itemAtIndex:i];
+        NSMenuItem* item = [presetMenu.submenu addItemWithTitle:string(presets[i].name)
+            action:@selector(selectPreset:) keyEquivalent:@""];
+        item.tag = i;
+        item.target = self;
         item.keyEquivalent = [NSString stringWithFormat:@"%d", i + 1];
         item.keyEquivalentModifierMask = NSEventModifierFlagCommand;
     }
@@ -348,6 +407,7 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
     bypass = [self toggle:@"Bypass" frame:box(514, 551, 123, 24) action:@selector(change:)];
     bypass.keyEquivalent = @"b";
     bypass.keyEquivalentModifierMask = NSEventModifierFlagCommand;
+    lanes = [self button:@"Lanes…" frame:box(642, 545, 132, 32) action:@selector(editLanes:) key:@"l"];
     exportButton = [self button:@"Process WAV…" frame:box(788, 545, 186, 32) action:@selector(file:) key:@"e"];
     [self label:@"Input" frame:box(26, 598, 100, 20) size:12 color:muted()];
     [self label:@"Destination" frame:box(313, 598, 130, 20) size:12 color:muted()];
@@ -370,6 +430,16 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
     [NSApp activateIgnoringOtherApps:YES];
     timer = [NSTimer scheduledTimerWithTimeInterval:.04 target:self selector:@selector(tick:) userInfo:nil repeats:YES];
     NSArray<NSString*>* args = NSProcessInfo.processInfo.arguments;
+    if (args.count == 3 && [args[1] isEqual:@"--exercise"]) {
+        if (start.enabled || arm.state || stream) exit(2);
+        [bank selectItemAtIndex:2];
+        [self change:bank];
+        sliders[0].floatValue = 3;
+        [self change:sliders[0]];
+        auto audio = render(demo(), profile);
+        write(args[2].fileSystemRepresentation, audio);
+        exit(0);
+    }
     if (args.count == 3 && [args[1] isEqual:@"--snapshot"]) {
         [window display];
         NSBitmapImageRep* bitmap = [content bitmapImageRepForCachingDisplayInRect:content.bounds];
