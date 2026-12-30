@@ -3,6 +3,8 @@
 #include "render.hpp"
 #include "wave.hpp"
 #include <cmath>
+#include <cstdlib>
+#include <unistd.h>
 #include <stdexcept>
 
 void check(bool result, const char* message) {
@@ -17,17 +19,41 @@ void monitorTest() {
     route.consent = true;
     dial::Monitor monitor(route, {}, 1);
     std::array<float, 128> in{}, out{};
+    std::vector<float> expected;
     for (int i = 0; i < 125; ++i) {
         if (i == 40) check(monitor.update(dial::preset("Whisper").base), "edit");
         if (i == 80) check(monitor.update({.bypass=true}), "bypass");
         for (int j = 0; j < 128; ++j) in[j] = .2f * std::sin((i * 128 + j) * .08f);
         monitor.callback(in.data(), out.data(), 128, 0, 0);
+        expected.insert(expected.end(), out.begin(), out.end());
         monitor.poll();
     }
     check(monitor.done() && monitor.recording().frames() == 16000 && out.back() == 0, "safe stop");
-    dial::Monitor lost(route, {});
+    // Capture only our synthetic signal. Compare every exported sample to
+    // the signal emitted by the callback and protect an existing take.
+    auto temporary = (std::filesystem::temp_directory_path() / "timbre.XXXXXX").string();
+    check(mkdtemp(temporary.data()), "test directory");
+    auto file = std::filesystem::path(temporary) / "recording.wav";
+    try {
+        auto take = monitor.recording();
+        check(take.samples == expected, "captured output");
+        dial::write(file, take);
+        check(dial::read(file).samples == take.samples, "recording round trip");
+        bool collision = false;
+        try { dial::write(file, dial::demo()); }
+        catch (const std::runtime_error&) { collision = true; }
+        check(collision && dial::read(file).samples == take.samples, "collision rollback");
+    } catch (...) {
+        std::filesystem::remove_all(temporary);
+        throw;
+    }
+    std::filesystem::remove_all(temporary);
+    dial::Monitor lost(route, {}, 1);
     check(lost.callback(in.data(), out.data(), 128, paInputOverflow, 0) == paAbort &&
           lost.failed() && lost.poll().dropouts == 1, "dropout");
+    bool discarded = false;
+    try { lost.recording(); } catch (const std::runtime_error&) { discarded = true; }
+    check(discarded, "failed take is unavailable");
     dial::Monitor loopback(route, {}, 0, true);
     std::array<float, 512> delay{};
     for (int i = 0; i < 250; ++i) {

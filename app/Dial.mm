@@ -428,6 +428,13 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
     NSArray<NSString*>* args = NSProcessInfo.processInfo.arguments;
     if (args.count == 3 && [args[1] isEqual:@"--exercise"]) {
         if (start.enabled || arm.state || stream) exit(2);
+        [self toggleStream:nil];
+        if (requesting || stream) exit(2);
+        arm.state = NSControlStateValueOn;
+        [self change:arm];
+        if (stream || requesting || ![status.stringValue containsString:@"Input off"]) exit(2);
+        [self finish:nil];
+        if (arm.state || record.state || start.enabled) exit(2);
         [bank selectItemAtIndex:2];
         [self change:bank];
         sliders[0].floatValue = 3;
