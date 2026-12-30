@@ -5,6 +5,6 @@
 - G03 covers control changes, bypass alignment, output ceilings and exact long-file length. The transition check bounds adjacent steps on a particular fixture. General click audibility and timing at internal word boundaries remain open.
 - G04 has a blinded comparison protocol and stimuli. Naturalness and intelligibility require listeners. Synthetic noise, quantization and consonants are included in the tests.
 - G05 covers explicit arming, real stream stop, private endpoint loss and simulated dropout, synthetic recording and sample-level readback, failed file publication and altered evidence. The real operating-system permission and recording workflow remains unverified.
-- G06 covers an AppKit application, an offline CLI and a CLAP effect tested with the repository host. The release must also pass checks on the tagged assets. The external CLAP validator passed 33 tests and skipped 11. A third-party DAW session remains open.
+- G06 covers an AppKit application, an offline CLI and a CLAP effect tested with the repository host. The release must also pass checks on the tagged assets. The external CLAP validator passed 33 tests and skipped 11. The upstream reference host verified pitch, bypass and stereo isolation. A third-party DAW session remains open.
 
 The release is a preview. The full flagship implementation and history requirements remain open. The [evidence guide](evidence.md) describes each measurement and its limits.

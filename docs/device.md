@@ -56,6 +56,8 @@ The verifier checks the sampled clock, callback totals, switches, probe lags and
 
 The [validator report](../research/results/clap.json) records 33 passes, 11 skips and zero failures from [CLAP Validator 0.4.1](https://github.com/free-audio/clap-validator/releases/tag/0.4.1). The first run exposed unsupported high sample rates and bypass display conversions. The revised plugin accepts fractional rates and maps stepped bypass text to a valid state. The skips cover optional extensions or cases outside the plugin's interface. A DAW session remains a separate test.
 
+The [reference host comparison](https://github.com/Aneesh495/timbre-dial/actions/runs/52808286584) used the actual [free-audio CLAP host](https://github.com/free-audio/clap-host/tree/c8ce3ee3800fc605d31ffb077991004f26e8cb03) with a [test driver](../tests/reference_host.cpp) in place of its audio device. The host sent a four-semitone pitch change and then bypass. The published rc.2 plugin ignored both port-zero events. Its output stayed near 220.8 Hz and the bypass error was 0.000690341. The corrected build measured 278.4 Hz, exact delayed bypass and a silent right channel across 51,200 frames. Both builds used the same 220 Hz input and the same upstream parameter queue.
+
 ```sh
 clap-validator validate --jobs 2 --json --hide-output build/TimbreDial.clap
 ```
