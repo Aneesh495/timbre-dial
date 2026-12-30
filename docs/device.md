@@ -61,3 +61,11 @@ The [reference host comparison](https://github.com/Aneesh495/timbre-dial/actions
 ```sh
 clap-validator validate --jobs 2 --json --hide-output build/TimbreDial.clap
 ```
+
+## Installed rc.3 retest
+
+The [installation receipt](../research/results/rc3-install.json) binds the downloaded macOS zip, test harness and synthetic input to their hashes. The installed app's offline render matched the CLI. The bundled plugin passed the host test, and the independent validator again reported 33 passes and 11 skips. The private endpoint test recovered after removal. The virtual round trip was 16 ms with 375 callbacks at 256 frames.
+
+The hosted rc.3 simulation recorded six deadline misses in 5,813 callbacks. Three occurred at 64 frames and three at 128. I repeated the same five buffer sizes three times on the Mac, reversing the order of the second pass. There was one miss across 17,439 callbacks. It occurred at frame 174,976 on a 128-frame block, with 2,934.71 µs of work against 2,666.67 µs available. The output hashes matched for every repeat at the same block size.
+
+These are synthetic callback workloads. The separate 60-second hardware run reported zero misses at 256 frames. Neither run establishes a worst-case deadline guarantee.
