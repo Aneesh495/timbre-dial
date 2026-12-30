@@ -72,9 +72,7 @@ Wave read(const std::filesystem::path& path) {
     throw std::runtime_error("missing WAV data");
 }
 
-void write(const std::filesystem::path& path, const Wave& audio) {
-    if (audio.samples.empty() || audio.samples.size() > maxSamples)
-        throw std::runtime_error("invalid output size");
+void publish(const std::filesystem::path& path, const std::function<void(std::ostream&)>& render) {
     auto temporary = path.string() + ".XXXXXX";
     int fd = mkstemp(temporary.data());
     if (fd < 0) throw std::runtime_error("cannot stage WAV");
@@ -82,6 +80,21 @@ void write(const std::filesystem::path& path, const Wave& audio) {
     try {
         std::ofstream out(temporary, std::ios::binary);
         out.exceptions(std::ios::badbit | std::ios::failbit);
+        render(out);
+        out.close();
+        if (link(temporary.c_str(), path.c_str()) != 0)
+            throw std::runtime_error("cannot publish file, check destination or existing file");
+    } catch (...) {
+        unlink(temporary.c_str());
+        throw;
+    }
+    unlink(temporary.c_str());
+}
+
+void write(const std::filesystem::path& path, const Wave& audio) {
+    if (audio.samples.empty() || audio.samples.size() > maxSamples)
+        throw std::runtime_error("invalid output size");
+    publish(path, [&](std::ostream& out) {
         const auto bytes = audio.samples.size() * 4;
         out.write("RIFF", 4);
         put(out, bytes + 36, 4);
@@ -96,14 +109,7 @@ void write(const std::filesystem::path& path, const Wave& audio) {
         out.write("data", 4);
         put(out, bytes, 4);
         for (float sample : audio.samples) put(out, std::bit_cast<uint32_t>(sample), 4);
-        out.close();
-        if (link(temporary.c_str(), path.c_str()) != 0)
-            throw std::runtime_error("cannot publish WAV, check destination or existing file");
-    } catch (...) {
-        unlink(temporary.c_str());
-        throw;
-    }
-    unlink(temporary.c_str());
+    });
 }
 
 Wave demo() {

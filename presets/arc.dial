@@ -1,0 +1,14 @@
+timbre 1
+pitch 0
+formant 0
+mix 0.9
+at pitch 0 0
+at pitch 1 5
+at pitch 2 -3
+at pitch 3 0
+at formant 0 0
+at formant 1.5 -2
+at formant 3 1
+at breath 0 0
+at breath 2 0.35
+at breath 3 0

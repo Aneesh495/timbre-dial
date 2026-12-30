@@ -1,16 +1,11 @@
 #pragma once
 #include <array>
 #include <complex>
-#include <span>
+#include "profile.hpp"
 #include <vector>
 
 namespace dial {
-struct Controls {
-    float pitch = 0;
-    float formant = 0;
-    float mix = 1;
-    bool bypass = false;
-};
+
 
 struct Meter {
     float pitch = 0;
