@@ -1,0 +1,49 @@
+name: CLAP reference host
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qt6-base-dev ninja-build libasound2-dev librtmidi-dev portaudio19-dev xvfb xauth libxcb-cursor0
+      - name: Build RtAudio
+        run: |
+          git init -q "$RUNNER_TEMP/rtaudio"
+          git -C "$RUNNER_TEMP/rtaudio" fetch -q --depth=1 https://github.com/thestk/rtaudio.git b4f04903312e0e0efffbe77655172e0f060dc085
+          git -C "$RUNNER_TEMP/rtaudio" checkout -q FETCH_HEAD
+          cmake -S "$RUNNER_TEMP/rtaudio" -B "$RUNNER_TEMP/rtbuild" -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/rt" -DRTAUDIO_API_ALSA=ON -DRTAUDIO_BUILD_TESTING=OFF
+          cmake --build "$RUNNER_TEMP/rtbuild" --parallel 2
+          cmake --install "$RUNNER_TEMP/rtbuild"
+      - name: Build the upstream host with a deterministic audio driver
+        run: |
+          git init -q "$RUNNER_TEMP/host"
+          git -C "$RUNNER_TEMP/host" fetch -q --depth=1 https://github.com/free-audio/clap-host.git c8ce3ee3800fc605d31ffb077991004f26e8cb03
+          git -C "$RUNNER_TEMP/host" checkout -q FETCH_HEAD
+          git -C "$RUNNER_TEMP/host" remote add origin https://github.com/free-audio/clap-host.git
+          git -C "$RUNNER_TEMP/host" submodule update --init --depth 1 clap clap-helpers
+          cp tests/reference_host.cpp "$RUNNER_TEMP/host/host/main.cc"
+          export PKG_CONFIG_PATH="$RUNNER_TEMP/rt/lib/pkgconfig:$RUNNER_TEMP/rt/lib/x86_64-linux-gnu/pkgconfig"
+          cmake -S "$RUNNER_TEMP/host" -B "$RUNNER_TEMP/host-build" -GNinja -DCMAKE_CXX_STANDARD=20 -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/host-build" --parallel 2
+      - name: Compare packaged plugin and current checkout
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          make test
+          mkdir "$RUNNER_TEMP/package"
+          gh release download v0.1.0-rc.2 --pattern 'Timbre-linux-x86_64.tar.gz' --dir "$RUNNER_TEMP/package"
+          cd "$RUNNER_TEMP/package"
+          echo "acc8838caca1feda5a5ed60629433e7be5f5e3d4ace8f00003d85ea7e8a7d677  Timbre-linux-x86_64.tar.gz" | sha256sum -c
+          tar -xzf Timbre-linux-x86_64.tar.gz
+          export LD_LIBRARY_PATH="$RUNNER_TEMP/rt/lib:$RUNNER_TEMP/rt/lib/x86_64-linux-gnu"
+          echo 'Published plugin'
+          timeout 15s xvfb-run -a "$RUNNER_TEMP/host-build/host/clap-host" "$RUNNER_TEMP/package/TimbreDial.clap" || echo "published exit $?"
+          echo 'Current plugin'
+          timeout 15s xvfb-run -a "$RUNNER_TEMP/host-build/host/clap-host" "$GITHUB_WORKSPACE/build/TimbreDial.clap"
