@@ -18,7 +18,8 @@ def estimate(row):
     gains = row["peak_gain"]
     if len(gains) != PULSES or len(peaks) != PULSES:
         raise ValueError("wrong pulse count")
-    if any(not 0 <= p <= 7200 or type(p) is not int for p in peaks):
+    limit = row.get("max_lag", 7200)
+    if limit not in (7200, 14400) or any(not 0 <= p <= limit or type(p) is not int for p in peaks):
         raise ValueError("invalid lag")
     if not all(np.isfinite(x) and x >= 0 for x in [*gains, row["silence_peak"], row["noise_floor"]]):
         raise ValueError("invalid correlation")
@@ -46,12 +47,23 @@ def verify(receipt):
             raise ValueError("inconsistent acoustic result")
         if latency is not None:
             accepted.append(latency)
-    return dict(accepted_ms=accepted, median_ms=float(np.median(accepted)) if accepted else None,
+    medians = {}
+    for block in (128, 256, 512):
+        values = [r["roundtrip_ms"] for r in receipt["trials"] if r["block"] == block and r.get("accepted")]
+        if values:
+            medians[block] = float(np.median(values))
+    return dict(accepted_ms=accepted, median_ms_by_block=medians,
                 rejected=len(receipt["trials"]) - len(accepted))
 
 
-def measure(binary, block):
-    result = subprocess.run([binary, "--arm", "yes", "1", "2", str(block)], capture_output=True, timeout=10)
+def measure(binary, block, peak=.025):
+    import re
+    settings = subprocess.check_output(["osascript", "-e", "get volume settings"], text=True)
+    level = int(re.search(r"output volume:(\d+)", settings)[1])
+    if "output muted:false" not in settings or level == 0 or (level > 25 and peak > .025):
+        raise ValueError("output muted or speaker level too high for requested chirp")
+    max_lag = 14400 if block == 512 else 7200
+    result = subprocess.run([binary, "--arm", "yes", "1", "2", str(block), str(peak)], capture_output=True, timeout=10)
     if result.returncode:
         raise RuntimeError(result.stderr.decode())
     frames, calls, host, late, dropouts = map(float, result.stderr.split())
@@ -61,11 +73,11 @@ def measure(binary, block):
     probe, capture = data[:WIDTH], data[WIDTH:]
     band = butter(4, (550, 3500), fs=RATE, btype="bandpass", output="sos")
     x = sosfiltfilt(band, capture)
-    # Only the first 150 ms of possible return delay is considered.
+    # Allow a longer return window for the larger host buffer.
     scores = []
     for i in range(PULSES+2):
         frame = x[i*PERIOD:(i+1)*PERIOD]
-        values = abs(correlate(frame, probe, mode="valid", method="fft"))[:7201]
+        values = abs(correlate(frame, probe, mode="valid", method="fft"))[:max_lag+1]
         scores.append(values / np.dot(probe, probe))
     controls = np.max([scores[0], scores[-1]])
     signals = np.array(scores[1:-1])
@@ -73,7 +85,7 @@ def measure(binary, block):
     peaks = signals.argmax(axis=1)
     if int(frames) != int(calls) * block or int(frames) < (PULSES + 2) * PERIOD or late or dropouts:
         raise ValueError("invalid callback counters")
-    result = dict(block=block, frames=int(frames), callbacks=int(calls), host_ms=host,
+    result = dict(block=block, peak=peak, max_lag=max_lag, output_level=level, frames=int(frames), callbacks=int(calls), host_ms=host,
                   misses=int(late), dropouts=int(dropouts), lag_frames=peaks.tolist(),
                   peak_gain=maxima.tolist(), silence_peak=float(controls),
                   noise_floor=float(np.median(signals)), input_rms=float(np.sqrt(np.mean(capture**2))))
@@ -89,8 +101,9 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--arm", choices=["yes"])
     mode.add_argument("--verify", type=Path)
+    parser.add_argument("--peak", type=float, default=.025)
     parser.add_argument("--block", type=int, default=256, choices=[128,256,512])
     parser.add_argument("--binary", default=Path("build/acoustic"), type=Path)
     args = parser.parse_args()
-    result = verify(json.loads(args.verify.read_text())) if args.verify else measure(args.binary, args.block)
+    result = verify(json.loads(args.verify.read_text())) if args.verify else measure(args.binary, args.block, args.peak)
     print(json.dumps(result, indent=2))

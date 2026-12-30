@@ -279,6 +279,197 @@
       "input_rms": 0.014899429572270174,
       "accepted": true,
       "roundtrip_ms": 132.47916666666669
+    },
+    {
+      "method": "repeated chirp",
+      "output_level": 81,
+      "block": 128,
+      "peak": 0.025,
+      "frames": 144000,
+      "callbacks": 1125,
+      "host_ms": 13.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6892,
+        6904,
+        6892,
+        6892
+      ],
+      "peak_gain": [
+        0.014177417245801394,
+        0.013155233548455181,
+        0.013844431772943564,
+        0.013174628869528672
+      ],
+      "silence_peak": 0.07557599561552927,
+      "noise_floor": 0.0008087608957257976,
+      "input_rms": 0.008431846501805425,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "output_level": 81,
+      "block": 512,
+      "peak": 0.025,
+      "frames": 144384,
+      "callbacks": 282,
+      "host_ms": 37.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        2506,
+        3480,
+        6352,
+        4059
+      ],
+      "peak_gain": [
+        0.0035838014118961038,
+        0.005874295524305948,
+        0.008813382240777434,
+        0.003818110319356505
+      ],
+      "silence_peak": 0.00366098495267199,
+      "noise_floor": 0.0008342759379230079,
+      "input_rms": 0.008134574545199029,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "output_level": 81,
+      "block": 128,
+      "peak": 0.05,
+      "frames": 144000,
+      "callbacks": 1125,
+      "host_ms": 13.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6537,
+        6526,
+        6536,
+        6537
+      ],
+      "peak_gain": [
+        0.013919604737058023,
+        0.021618940707548818,
+        0.013529940287222294,
+        0.012510356386373562
+      ],
+      "silence_peak": 0.0032269524550079063,
+      "noise_floor": 0.0005853130895233157,
+      "input_rms": 0.0075657527670566155,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "output_level": 81,
+      "block": 512,
+      "peak": 0.05,
+      "frames": 144384,
+      "callbacks": 282,
+      "host_ms": 37.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        5799,
+        752,
+        2735,
+        4772
+      ],
+      "peak_gain": [
+        0.002206752602607444,
+        0.01870956390460034,
+        0.005386355456190643,
+        0.001965461200000706
+      ],
+      "silence_peak": 0.011580171172175246,
+      "noise_floor": 0.0005757547714019446,
+      "input_rms": 0.01840189906250046,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "output_level": 94,
+      "block": 128,
+      "peak": 0.24,
+      "frames": 144000,
+      "callbacks": 1125,
+      "host_ms": 13.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        6591,
+        6591,
+        6591,
+        6591
+      ],
+      "peak_gain": [
+        0.01259260955015126,
+        0.012027597064651235,
+        0.01217708568960345,
+        0.012382573335158279
+      ],
+      "silence_peak": 0.0010349401083425715,
+      "noise_floor": 0.0001720895611566241,
+      "input_rms": 0.0032666872805000788,
+      "accepted": true,
+      "roundtrip_ms": 137.3125
+    },
+    {
+      "method": "repeated chirp",
+      "output_level": 94,
+      "block": 512,
+      "peak": 0.24,
+      "frames": 144384,
+      "callbacks": 282,
+      "host_ms": 37.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        1367,
+        677,
+        644,
+        3844
+      ],
+      "peak_gain": [
+        0.0009764571087755461,
+        0.0010771153403121845,
+        0.001070380625272346,
+        0.001208662687018963
+      ],
+      "silence_peak": 0.001275710232875367,
+      "noise_floor": 0.0002090247099424556,
+      "input_rms": 0.004639428681979314,
+      "accepted": false
+    },
+    {
+      "method": "repeated chirp",
+      "output_level": 94,
+      "block": 512,
+      "peak": 0.025,
+      "max_lag": 14400,
+      "frames": 144384,
+      "callbacks": 282,
+      "host_ms": 37.5,
+      "misses": 0,
+      "dropouts": 0,
+      "lag_frames": [
+        5739,
+        8447,
+        6773,
+        8446
+      ],
+      "peak_gain": [
+        0.018137311916577515,
+        0.01072938148749328,
+        0.020877641865974017,
+        0.012250855588378661
+      ],
+      "silence_peak": 0.005561259993728254,
+      "noise_floor": 0.001416926344277741,
+      "input_rms": 0.0023634246198464604,
+      "accepted": false
     }
   ],
   "output_level_before_first_batch": 6,
@@ -288,5 +479,6 @@
   "input": 1,
   "output": 2,
   "output_level_before_quiet_batch": 13,
-  "output_level_after_final_batch": 19
+  "output_level_after_final_batch": 19,
+  "repeat_binary_sha256": "fbd5b1c6da7c6e30b1b17868500b6828a2199ee1e3d429bfe551048359cd4fb0"
 }

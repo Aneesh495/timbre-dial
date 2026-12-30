@@ -23,12 +23,12 @@ struct Capture {
     double host = 0;
     std::atomic<bool> done{false};
 
-    Capture() {
+    explicit Capture(double peak) {
         double phase = 0;
         for (int i = 0; i < width; ++i) {
             const double t = double(i) / width;
             phase += 2 * std::numbers::pi * (450 + t * 3050) / rate;
-            chirp[i] = .24f * std::sin(phase) * std::pow(std::sin(std::numbers::pi * t), 2);
+            chirp[i] = peak * std::sin(phase) * std::pow(std::sin(std::numbers::pi * t), 2);
         }
     }
 };
@@ -71,10 +71,12 @@ void require(PaError result) {
 
 int main(int argc, char** argv) try {
     struct stat pipe{};
-    if (argc != 6 || std::string_view(argv[1]) != "--arm" || std::string_view(argv[2]) != "yes" ||
+    if (argc != 7 || std::string_view(argv[1]) != "--arm" || std::string_view(argv[2]) != "yes" ||
         fstat(STDOUT_FILENO, &pipe) != 0 || !S_ISFIFO(pipe.st_mode)) return 2;
     const int input = std::stoi(argv[3]), output = std::stoi(argv[4]), block = std::stoi(argv[5]);
     if (block != 128 && block != 256 && block != 512) return 2;
+    const double peak = std::stod(argv[6]);
+    if (!(peak > 0 && peak <= .24)) return 2;
     dial::Devices devices;
     auto params = [&](int id, bool in) {
         auto* info = Pa_GetDeviceInfo(id);
@@ -84,7 +86,7 @@ int main(int argc, char** argv) try {
             info->defaultLowOutputLatency, nullptr};
     };
     const auto in = params(input, true), out = params(output, false);
-    auto c = std::make_unique<Capture>();
+    auto c = std::make_unique<Capture>(peak);
     PaStream* handle = nullptr;
     require(Pa_OpenStream(&handle, &in, &out, rate, block, paClipOff, callback, c.get()));
     auto code = Pa_StartStream(handle);

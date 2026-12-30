@@ -12,11 +12,13 @@ Lift ran first. Whisper, Bypass and Choir were queued at frames 48,896, 98,560 a
 
 The [independent probe](../tests/acoustic.cpp) sent four 100 ms chirps through the built-in speakers at 48 kHz, separated by 500 ms. The recorder held the input in memory and passed it through a pipe to [the analyzer](../research/acoustic.py). No microphone waveform was saved. The calculation includes output buffering, the speaker, air, the microphone and input buffering. The probe bypassed the voice DSP.
 
-The analyzer band-limited the microphone signal to 550–3500 Hz and cross-correlated it with the emitted chirp. It searched the first 150 ms of possible delay. All four peak lags had to agree within three samples. Each peak also had to exceed five times the largest silent-control peak and ten times the median correlation magnitude. The silent controls were the intervals before and after the chirps.
+The analyzer band-limited the microphone signal to 550–3500 Hz and cross-correlated it with the emitted chirp. It searched the first 150 ms of possible delay. The final 512-frame retry used a 300 ms search window. All four peak lags had to agree within three samples. Each peak also had to exceed five times the largest silent-control peak and ten times the median correlation magnitude. The silent controls were the intervals before and after the chirps.
 
-Three of five trials in the final batch passed at 256 frames. The accepted round trips were 131.91, 125.81 and 132.48 ms. The **median was 131.91 ms**. The 6.67 ms spread is between stream starts. The 21.5 ms host timestamp difference did not predict the observed acoustic delay.
+Three of five trials in the quiet retry passed at 256 frames. The accepted round trips were 131.91, 125.81 and 132.48 ms. The **median was 131.91 ms**. The 6.67 ms spread is between stream starts. The 21.5 ms host timestamp difference did not predict the observed acoustic delay.
 
-The [acoustic receipt](../research/results/acoustic.json) retains two failed unmuted CLI probes, five failed early repeated probes and all five final trials. The output level was 6% at the start of the first batch, 13% before the quiet retry and 19% after the final two trials. The exact level per trial was not monitored. These are measurements of one machine and one room. The verifier recomputes the acceptance rule from retained correlation statistics.
+The [acoustic receipt](../research/results/acoustic.json) retains two failed unmuted CLI probes, five failed early repeated probes, all five quiet trials and seven additional trials at 128 and 512 frames. The output level was 6% at the start of the first batch, 13% before the quiet retry and 19% after the final two trials. The exact level per trial was not monitored.
+
+The 128-frame retry measured 137.31 ms in one of four attempts. None of the four 512-frame trials passed. The 128- and 512-frame tests ran with different system audio levels from the 256-frame trials. A buffer-size trend cannot be inferred. The test now rejects a peak above 0.025 when the speaker setting exceeds 25%. These are measurements of one machine and one room. The verifier recomputes the acceptance rule from retained correlation statistics.
 
 ## Virtual loopback
 
@@ -41,7 +43,7 @@ First check the IDs with `build/timbre devices`. Substitute the actual local IDs
 ```sh
 python3 research/device.py research/results/device.json
 python3 research/acoustic.py --verify research/results/acoustic.json
-python3 research/acoustic.py --arm yes --block 256
+python3 research/acoustic.py --arm yes --block 256 --peak 0.24
 build/timbre devices
 build/timbre monitor 1 2 --arm yes --rate 48000 --block 256 --switch-demo yes --seconds 60
 build/timbre loopback 3 3 --arm yes --rate 48000 --block 256 --outputs 1
