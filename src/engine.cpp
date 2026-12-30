@@ -7,13 +7,15 @@
 namespace dial {
 namespace {
 constexpr float tau = 2 * std::numbers::pi_v<float>;
-int windowSize(int rate) {
-    if (rate < 8000 || rate > 96000) throw std::invalid_argument("rate must be 8000 to 96000 Hz");
-    return rate <= 24000 ? 512 : rate <= 48000 ? 1024 : 2048;
+int windowSize(double rate) {
+    if (!(rate >= 1000 && rate <= 768000)) throw std::invalid_argument("rate must be 1000 to 768000 Hz");
+    int size = 512;
+    while (size * 48000 < rate * 1024) size *= 2;
+    return size;
 }
 }
 
-Engine::Engine(int sampleRate)
+Engine::Engine(double sampleRate)
     : rate(sampleRate), size(windowSize(rate)), hop(size / 4),
       input(size), ring(size), output(size), window(size), phase(size), harmony(size),
       doublePhase(size), previous(size),
@@ -59,9 +61,9 @@ void Engine::fft(std::vector<Bin>& data, bool inverse) const {
 // Decimated YIN difference on a fixed comparison interval. An unvoiced
 // estimate has no frequency, even if a noisy lag happens to be the minimum.
 void Engine::track() {
-    const int stride = std::max(1, rate / 12000);
-    const int limit = std::min(size / (2 * stride), rate / (75 * stride));
-    const int low = std::max(2, rate / (650 * stride));
+    const int stride = std::max(1, int(rate / 12000));
+    const int limit = std::min(size / (2 * stride), int(rate / (75 * stride)));
+    const int low = std::max(2, int(rate / (650 * stride)));
     float sum = 0;
     meter.pitch = meter.confidence = 0;
     for (int lag = 1; lag <= limit; ++lag) {
@@ -140,7 +142,7 @@ void Engine::transform(const Controls& controls, double advance) {
     robotPhase = std::remainder(robotPhase + tau * 112 * hop / rate, tau);
     for (int i = 1; i < last; ++i) {
         previous[i] = std::arg(spectrum[i]);
-        const float hz = float(i * rate) / size;
+        const float hz = i * rate / size;
         float direct = neutral ? 1.f : preserve;
         if (!meter.pitch && advance == hop && hz > 2500) direct = std::max(direct, .85f);
         Bin sample = shifted[i] * (1 - direct) + spectrum[i] * direct;
@@ -153,7 +155,7 @@ void Engine::transform(const Controls& controls, double advance) {
         if (controls.robot > 0) {
             const int harmonic = int(std::round(hz / 112));
             const float distance = std::abs(hz - harmonic * 112);
-            const float carrier = std::max(0.f, 1 - distance * size / rate);
+            const float carrier = std::max(0., 1 - distance * size / rate);
             sample = sample * (1 - controls.robot) +
                 std::polar(controls.robot * envelope[i] * carrier * .6f, harmonic * robotPhase);
         }
@@ -222,11 +224,11 @@ void Engine::frame(const Controls& controls, double advance) {
 
 float Engine::finish(float dry, float processed, const Controls& controls) {
     const float target = controls.bypass ? 0 : controls.mix;
-    wet += std::clamp(target - wet, -200.f / rate, 200.f / rate);
+    wet += std::clamp(target - wet, float(-200 / rate), float(200 / rate));
     const float threshold = std::pow(10.f, controls.gate / 20);
     const float open = controls.gate <= -80 || std::abs(dry) > threshold ? 1.f : 0.f;
     gate += (open - gate) * (open ? 800.f : 22.f) / rate;
-    low += std::min(.95f, 30000.f / rate) * (processed - low);
+    low += std::min(.95, 30000 / rate) * (processed - low);
     const float high = processed - low;
     if (controls.granular) {
         processed -= high * controls.deess * .8f;

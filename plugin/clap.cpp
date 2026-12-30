@@ -93,8 +93,9 @@ const clap_plugin_params_t params{
         return true;
     },
     [](const clap_plugin_t*, clap_id id, double value, char* text, uint32_t size) {
+        if (id == bypass && value >= 0 && value <= 1) value = std::round(value);
         if (!valid(id, value)) return false;
-        int n = std::snprintf(text, size, "%.3f", value);
+        int n = std::snprintf(text, size, "%.6f", value);
         return n >= 0 && uint32_t(n) < size;
     },
     [](const clap_plugin_t*, clap_id id, const char* text, double* value) {
@@ -192,10 +193,10 @@ const clap_plugin_factory_t factory{
             &description, instance, [](const clap_plugin_t*) { return true; },
             [](const clap_plugin_t* p) { delete &self(p); },
             [](const clap_plugin_t* p, double rate, uint32_t, uint32_t max) {
-                if (!(rate >= 8000 && rate <= 96000) || rate != int(rate) || !max) return false;
+                if (!(rate >= 1000 && rate <= 768000) || !max) return false;
                 auto& unit = self(p);
                 try {
-                    for (auto& engine : unit.channels) engine = std::make_unique<Engine>(int(rate));
+                    for (auto& engine : unit.channels) engine = std::make_unique<Engine>(rate);
                 } catch (...) {
                     for (auto& engine : unit.channels) engine.reset();
                     return false;

@@ -17,7 +17,8 @@ struct Meter {
 // One owner per channel. All FFT tables and scratch space exist before audio starts.
 class Engine {
     using Bin = std::complex<float>;
-    int rate, size, hop, cursor = 0;
+    double rate;
+    int size, hop, cursor = 0;
     std::vector<float> input, ring, output, window, phase, harmony, doublePhase, previous, magnitude, envelope, priorPower;
     std::vector<Bin> spectrum, shifted, roots;
     std::vector<int> order, peaks;
@@ -35,7 +36,7 @@ class Engine {
     void grains(float ratio);
     float finish(float dry, float processed, const Controls& controls);
 public:
-    explicit Engine(int sampleRate);
+    explicit Engine(double sampleRate);
     void reset();
     int latency() const { return size; }
     int step() const { return hop; }

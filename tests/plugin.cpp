@@ -70,6 +70,17 @@ int main(int argc, char** argv) {
     plugin->stop_processing(plugin);
     plugin->reset(plugin);
     plugin->deactivate(plugin);
+    for (auto rate : {96000, 192000, 384000, 768000}) {
+        check(plugin->activate(plugin, rate, 1, 256), "high rate activation");
+        check(latency->get(plugin) == uint32_t(rate / 48000 * 1024), "high rate delay");
+        plugin->deactivate(plugin);
+    }
+    check(plugin->activate(plugin, 1234.5678, 1, 256), "fractional host rate");
+    plugin->deactivate(plugin);
+    char text[32];
+    double parsed;
+    check(params->value_to_text(plugin, 100, .01, text, sizeof(text)) &&
+          params->text_to_value(plugin, 100, text, &parsed) && parsed == 0, "stepped text");
     std::vector<char> data;
     clap_ostream_t save{&data, [](const clap_ostream_t* stream, const void* bytes, uint64_t size) -> int64_t {
         auto& buffer = *static_cast<std::vector<char>*>(stream->ctx);
