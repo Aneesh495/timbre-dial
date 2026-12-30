@@ -168,8 +168,8 @@ void Engine::addVoice(std::vector<float>& phases, float ratio, float amount, dou
         const float target = peak * ratio + i - peak;
         const int bin = int(std::round(target));
         if (bin <= 0 || bin >= last) continue;
-        const int at = std::clamp(int(std::round(target / shape)), 0, last);
-        const float correction = std::clamp(envelope[at] / envelope[i], .12f, 5.f);
+        const int at = std::clamp(int(std::round(peak * ratio / shape)), 0, last);
+        const float correction = std::clamp(std::pow(envelope[at] / envelope[peak], 1.35f), .08f, 5.f);
         const float locked = phases[peak] + std::arg(spectrum[i]) - std::arg(spectrum[peak]);
         shifted[bin] += std::polar(magnitude[i] * correction * amount, locked);
     }
