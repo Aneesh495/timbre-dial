@@ -36,7 +36,10 @@ def capture(binary, root, archive):
     metadata = dict(schema="timbre.evidence.1", source=revision(), mode="offline",
                     microphone=False, archive=ARCHIVE, binary=sha(binary),
                     platform=platform.platform(), python=platform.python_version(),
-                    numpy=np.__version__, scipy=scipy.__version__, cases=[], controls=[], sessions=[])
+                    numpy=np.__version__, scipy=scipy.__version__, cases=[], controls=[], sessions=[],
+                    tools={tool: run([tool, "--version"]).splitlines()[0]
+                           for tool in ("c++", "cmake", "flac")},
+                    portaudio=run(["pkg-config", "--modversion", "portaudio-2.0"]).strip())
     for label in ["synthetic", "speech"]:
         folder = root / label
         folder.mkdir()

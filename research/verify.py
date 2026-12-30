@@ -92,6 +92,9 @@ def check_controls(root, receipt, replay):
             data["passband_relative_rms"] = error
         else:
             check(rms(y-x) > .0001, "inactive control " + name)
+        if name == "mix":
+            wet = load_wave(root / "lift.wav", 48000)
+            check(rms(y - (wet+x)*.5) < .00001, "mix balance")
         if name == "gain":
             data["gain_db"] = 20 * np.log10(rms(y)/rms(x))
             check(abs(data["gain_db"] + 6) < .15, "gain")
@@ -113,6 +116,9 @@ def check_controls(root, receipt, replay):
     y = load_wave(root / "timed.wav", 16000)
     check(len(y) == round(len(x)/1.137) and receipt["long"]["frames"] == len(y), "long drift")
     data["long_frames"] = len(y)
+    check(np.max(abs(y)) <= .980001, "long output ceiling")
+    check(receipt["long"] == dict(mode="offline", frames=len(y), channels=1, block=256, rate=16000),
+          "long receipt")
     if replay:
         rerender(replay, root / "long.wav", y, {"tempo": 1.137})
     return data
@@ -183,6 +189,10 @@ def verify(root, binary, expected):
             case(root, item, i, kind, pins, binary)
         report[kind] = summary([row["result"] for row in items])
     report["controls"] = check_controls(root, receipt, binary)
+    for kind in ("synthetic", "speech"):
+        check(report[kind]["matched"] == 200, "matched pitch coverage")
+    check(report["synthetic"]["p95_pitch_pct"] < 1, "synthetic pitch")
+    check(max(report["synthetic"]["median_formant_hz"]) < 100, "synthetic resonance")
     report["sessions"] = [session(root, item, block, binary) for item, block in
                           zip(receipt["sessions"], [64,128,256,512,1024], strict=True)]
     return report

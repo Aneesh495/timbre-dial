@@ -38,8 +38,38 @@ void monitorTest() {
     check(std::abs(loopback.roundTripMs() - 32) < .01, "loopback");
 }
 
+void boundaryTest() {
+    dial::RingBuffer<int, 3> ring;
+    int value = 0;
+    check(ring.push(1) && ring.push(2) && !ring.push(3), "queue bound");
+    check(ring.pop(value) && value == 1 && ring.push(3), "wrap");
+    check(ring.pop(value) && value == 2 && ring.pop(value) && value == 3 && !ring.pop(value), "order");
+    dial::Route stereo{.input=0, .output=1, .rate=48000, .block=256, .inputs=2, .outputs=1, .consent=true};
+    dial::Monitor downmix(stereo, dial::preset("Clear"));
+    std::array<float, 512> input{};
+    std::array<float, 256> output{};
+    for (int i = 0; i < 256; ++i) {
+        input[2*i] = .3f;
+        input[2*i+1] = -.3f;
+    }
+    for (int i = 0; i < 10; ++i) downmix.callback(input.data(), output.data(), 256, 0, 0);
+    for (float x : output) check(std::abs(x) < 1e-6, "downmix");
+    downmix.stop();
+    check(downmix.callback(input.data(), output.data(), 256, 0, 0) == paComplete, "stop");
+    check(output.back() == 0, "fade");
+    dial::Monitor missing(stereo, {});
+    check(missing.callback(nullptr, output.data(), 256, 0, 0) == paAbort, "missing input");
+    check(missing.failed() && missing.count() == 0, "fault isolation");
+    std::atomic<bool> cancelled{true};
+    bool stopped = false;
+    try { dial::render(dial::demo(), {}, {.cancelled=&cancelled}); }
+    catch (const std::runtime_error&) { stopped = true; }
+    check(stopped, "cancel");
+}
+
 int main() {
     monitorTest();
+    boundaryTest();
     auto p = dial::load(std::filesystem::path(__FILE__).parent_path().parent_path() / "presets/arc.dial");
     check(p.at(.5).pitch == 2.5f, "lane interpolation");
     const auto audio = dial::demo();
