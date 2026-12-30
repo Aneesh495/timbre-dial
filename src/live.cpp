@@ -22,6 +22,14 @@ void validate(Route r) {
         throw std::invalid_argument("invalid device, channel count, buffer or rate");
 }
 
+PaStreamParameters endpoint(int id, int channels, bool input) {
+    const auto* info = Pa_GetDeviceInfo(id);
+    if (!info || channels > (input ? info->maxInputChannels : info->maxOutputChannels))
+        throw std::invalid_argument("device unavailable or insufficient channels");
+    return PaStreamParameters{id, channels, paFloat32,
+        input ? info->defaultLowInputLatency : info->defaultLowOutputLatency, nullptr};
+}
+
 int audio(const void* input, void* output, unsigned long n, const PaStreamCallbackTimeInfo* times,
           PaStreamCallbackFlags flags, void* state) {
     auto& monitor = *static_cast<Monitor*>(state);
@@ -191,16 +199,15 @@ std::vector<Device> Devices::list() const {
     return devices;
 }
 
+bool Devices::supported(const Route& route) const {
+    const auto in = endpoint(route.input, route.inputs, true);
+    const auto out = endpoint(route.output, route.outputs, false);
+    return Pa_IsFormatSupported(&in, &out, route.rate) == paFormatIsSupported;
+}
+
 Stream::Stream(Route route, Profile profile, int seconds, bool loopback)
     : defaultInput(Pa_GetDefaultInputDevice()), defaultOutput(Pa_GetDefaultOutputDevice()),
       heartbeat(std::chrono::steady_clock::now()), monitor(route, std::move(profile), seconds, loopback) {
-    auto endpoint = [&](int id, int channels, bool input) {
-        const auto* info = Pa_GetDeviceInfo(id);
-        if (!info || channels > (input ? info->maxInputChannels : info->maxOutputChannels))
-            throw std::invalid_argument("device unavailable or insufficient channels");
-        return PaStreamParameters{id, channels, paFloat32,
-            input ? info->defaultLowInputLatency : info->defaultLowOutputLatency, nullptr};
-    };
     const auto in = endpoint(route.input, route.inputs, true);
     const auto out = endpoint(route.output, route.outputs, false);
     require(Pa_IsFormatSupported(&in, &out, route.rate));

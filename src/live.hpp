@@ -85,6 +85,7 @@ public:
     Devices(const Devices&) = delete;
     void refresh();
     std::vector<Device> list() const;
+    bool supported(const Route& route) const;
 };
 
 class Stream {

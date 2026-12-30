@@ -163,6 +163,7 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
         profile.lanes[i].clear();
     }
     if (stream) dirty = true;
+    if (sender == bank && !stream) [self message:string(presets[bank.indexOfSelectedItem].name) error:false];
     if (sender == arm) [self message:arm.state ? @"Armed    •    Input off" : @"Idle    •    Input off" error:false];
     [self sync];
 }
@@ -181,6 +182,10 @@ NSRect box(int x, int y, int w, int h) { return NSMakeRect(x, 720 - y - h, w, h)
     arm.state = NSControlStateValueOff;
     record.state = NSControlStateValueOff;
     [self message:reason ? reason : @"Idle    •    Input off" error:reason != nil];
+    pitch.stringValue = @"Pitch";
+    confidence.stringValue = @"Waiting for signal";
+    scope.stats = {};
+    scope.needsDisplay = YES;
     [self sync];
 }
 

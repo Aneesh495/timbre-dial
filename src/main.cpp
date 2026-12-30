@@ -14,6 +14,8 @@ void usage() {
               << "timbre profile OUT.dial [options]\n"
               << "timbre presets\n"
               << "timbre devices\n"
+              << "timbre formats IN_ID OUT_ID\n"
+              << "timbre monitor IN_ID OUT_ID --arm yes --switch-demo yes --seconds 5\n"
               << "timbre monitor IN_ID OUT_ID --arm yes [--seconds 10] [--record FILE] [options]\n"
               << "timbre loopback IN_ID OUT_ID --arm yes [--rate 48000] [--block 256]\n"
               << "options: --preset NAME | --profile FILE, --pitch 4, --formant -2, --tempo 1.2,\n"
@@ -42,10 +44,23 @@ int live(int argc, char** argv) {
                       << (d.defaultOutput ? " default-out" : "") << '\n';
         return 0;
     }
+    if (command == "formats") {
+        if (argc != 4) throw std::invalid_argument("expected input and output IDs");
+        Devices devices;
+        Route route{.input=integer(argv[2]), .output=integer(argv[3])};
+        for (auto& d : devices.list()) if (d.id == route.output) route.outputs = std::min(d.outputs, 2);
+        for (int rate : {16000, 24000, 44100, 48000, 96000}) {
+            route.rate = rate;
+            std::cout << rate << " Hz  " << route.inputs << " -> " << route.outputs
+                      << (devices.supported(route) ? "  supported" : "  unavailable") << '\n';
+        }
+        return 0;
+    }
     if (argc < 6) throw std::invalid_argument("explicit endpoints and --arm yes required");
     Route route{.input=integer(argv[2]), .output=integer(argv[3])};
     bool probe = command == "loopback";
     Profile profile;
+    bool switching = false;
     std::string record;
     int seconds = 10;
     for (int i = 4; i < argc; i += 2) {
@@ -57,6 +72,7 @@ int live(int argc, char** argv) {
         else if (key == "--inputs") route.inputs = integer(value);
         else if (key == "--outputs") route.outputs = integer(value);
         else if (probe) throw std::invalid_argument("invalid loopback option");
+        else if (key == "--switch-demo" && value == "yes") switching = true;
         else if (key == "--seconds") seconds = integer(value);
         else if (key == "--record") record = value;
         else if (key == "--profile") profile = load(value);
@@ -66,6 +82,10 @@ int live(int argc, char** argv) {
     }
     if (!route.consent) throw std::invalid_argument("explicit --arm yes required");
     if (seconds < 1 || seconds > 60) throw std::invalid_argument("duration must be 1 to 60 seconds");
+    if (switching) {
+        if (seconds < 4) throw std::invalid_argument("switch demo requires 4 seconds or more");
+        profile = preset("Lift");
+    }
     if (!record.empty() && std::filesystem::exists(record)) throw std::invalid_argument("recording already exists");
     profile.validate(true);
     Devices devices;
@@ -76,9 +96,18 @@ int live(int argc, char** argv) {
     Stream stream(route, profile, record.empty() ? 0 : seconds, probe);
     auto& monitor = stream.monitor;
     const auto limit = uint64_t(route.rate) * seconds;
+    int stage = 0;
     while (!interrupted && !monitor.done() && monitor.count() < limit) {
         stream.check();
         auto stats = monitor.poll();
+        if (switching && stage < 3 && stats.frames >= uint64_t(stage + 1) * route.rate) {
+            const std::string_view name = std::array{"Whisper", "Bypass", "Choir"}[stage];
+            auto settings = name == "Bypass" ? Controls{.bypass=true} : preset(name).base;
+            if (monitor.update(settings)) {
+                std::cerr << "queued " << name << " at frame " << stats.frames << '\n';
+                ++stage;
+            }
+        }
         std::cerr << "frames " << stats.frames << "  pitch " << stats.meter.pitch
                   << " Hz  confidence " << stats.meter.confidence << "  host " << stats.hostMs
                   << " ms  misses " << stats.misses << "  dropouts " << stats.dropouts << '\n';
@@ -103,7 +132,7 @@ int live(int argc, char** argv) {
 int main(int argc, char** argv) try {
     using namespace dial;
     const std::string_view command = argc > 1 ? argv[1] : "help";
-    if (command == "devices" || command == "monitor" || command == "loopback") return live(argc, argv);
+    if (command == "devices" || command == "formats" || command == "monitor" || command == "loopback") return live(argc, argv);
     if (command == "help" || command == "--help") {
         usage();
         return 0;
