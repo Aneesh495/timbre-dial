@@ -117,13 +117,14 @@ int live(int argc, char** argv) {
     if (monitor.failed() || !monitor.done()) throw std::runtime_error("stream stopped without completion");
     if (!record.empty()) write(record, monitor.recording());
     const auto stats = monitor.poll();
+    const auto roundTrip = probe ? monitor.roundTripMs() : 0;
     std::cout << "{\"mode\":\"device\",\"input\":" << route.input << ",\"output\":" << route.output
               << ",\"rate\":" << route.rate << ",\"block\":" << route.block
               << ",\"frames\":" << stats.frames << ",\"callbacks\":" << stats.callbacks
               << ",\"misses\":" << stats.misses << ",\"dropouts\":" << stats.dropouts
               << ",\"max_callback_us\":" << stats.maxUs << ",\"host_ms\":" << stats.hostMs
               << ",\"delay_frames\":" << (probe ? 0 : monitor.latency());
-    if (probe) std::cout << ",\"roundtrip_ms\":" << monitor.roundTripMs();
+    if (probe) std::cout << ",\"roundtrip_ms\":" << roundTrip;
     std::cout << "}\n";
     return 0;
 }
