@@ -36,6 +36,7 @@ class Engine {
     float finish(float dry, float processed, const Controls& controls);
 public:
     explicit Engine(int sampleRate);
+    void reset();
     int latency() const { return size; }
     int step() const { return hop; }
     const Meter& meters() const { return meter; }

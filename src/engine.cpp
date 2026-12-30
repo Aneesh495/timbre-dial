@@ -26,6 +26,18 @@ Engine::Engine(int sampleRate)
     }
 }
 
+void Engine::reset() {
+    for (auto* data : {&input, &ring, &output, &phase, &harmony, &doublePhase, &previous, &priorPower})
+        std::fill(data->begin(), data->end(), 0);
+    meter = {};
+    active = {};
+    cursor = 0;
+    first = true;
+    random = 12619;
+    wet = low = last = previousEnergy = robotPhase = 0;
+    gate = gain = 1;
+}
+
 void Engine::fft(std::vector<Bin>& data, bool inverse) const {
     for (int i = 0; i < size; ++i)
         if (i < order[i]) std::swap(data[i], data[order[i]]);
